@@ -210,7 +210,6 @@ Note: logical NOT can be achieved with 0=
 | \\.    | print a null terminated string                            | adr --       |
 | \\,    | prints a character to output                              | val --       |
 | \\$    | prints a CRLF to output                                   | --           |
-| \\\|   | set I/O port pin modes                                    | port mode -- |
 | \\>    | output to an I/O port                                     | val port --  |
 | \\<    | input from a I/O port                                     | port -- val  |
 | \\%    | input from an ADC pin                                     | pin -- val   |
@@ -296,15 +295,18 @@ e.g.    0(`will not execute`)(`will execute`)
 
 ### Utility commands
 
-| Symbol | Description                     | Effect   |
-| ------ | ------------------------------- | -------- |
-| \\#0   | execute machine code at address | adr -- ? |
-| \\#1   |                                 | --       |
-| \\#2   |                                 | -- val   |
-| \\#3   | stack depth                     | -- val   |
-| \\#4   | print stack                     | --       |
-| \\#5   | print prompt                    | --       |
-| \\#6   | edit command                    | val --   |
+| Symbol | Description                     | Effect      |
+| ------ | ------------------------------- | ----------- |
+| \\#0   | execute machine code at address | adr -- ?    |
+| \\#1   |                                 | --          |
+| \\#2   |                                 | -- val      |
+| \\#3   | stack depth                     | -- val      |
+| \\#4   | print stack                     | --          |
+| \\#5   | print prompt                    | --          |
+| \\#6   | edit command                    | val --      |
+| \\#7   | set I/O pin modes               | pin mode -- |
+| \\#8   | set I2C peripheral parameters   | TBD         |
+| \\#9   | set SPI peripheral parameters   | TBD         |
 
 ### Control keys
 
