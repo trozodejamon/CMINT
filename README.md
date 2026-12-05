@@ -4,6 +4,8 @@ Original version for the Z80-powered TEC-1 Computer by [Ken Boak](https://github
 and [Craig Jones](https://github.com/crsjones). MINT is a human readable bytecode interpreter.
 This version is known to run reasonably well on the Arduino UNO/Nano, 8051 (SDCC), STM32 (Keil & STM32Cube), ESP32, ESP32-C3, RP2040, and dsPIC33CK.
 
+CMINT is a compact, printable-bytecode, stack-oriented scripting VM optimized for embedding, transport, and remote execution in resource-constrained, and low-bitrate systems. The source code is the bytecode. Every character is an instruction. The resulting programs remain compact, human-readable, transmission-safe, and immediately executable. It is a transportable executable text format and interactive stack machine. The source code, bytecode, and deployment artifact are all the same representation.
+
 Refer to <https://github.com/orgMINT/MINT> to find the original project and to learn the language.
 
 The files needed to build the project with SDCC on an STC 8051 or similar can be found in the "mcs51" subfolder.
