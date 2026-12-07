@@ -3,11 +3,15 @@
  * Jason CJ Tay
  * TODO: [] arrays, early loop exit
  * int: 4 bytes, long: 4 bytes, char*: 4 bytes
+ * 31 Mar 2024
+ * A compact, printable-bytecode, stack-oriented scripting VM optimized for
+ * embedding, transport, and remote execution in resource-constrained systems.
  ********************************************************************************/
 #include "mint.h"
 
-const char strPrompt[5] = "\n\r> ";
-const char strEndLine[3] = "\n\r";
+const char strBuildInfo[24] = "MINT 1.1 (2024/03/31)";
+const char strPrompt[5] = "\r\n> ";
+const char strEndLine[3] = "\r\n";
 const char strTicksTaken[8] = "Ticks: ";
 const char hexChars[17] = "0123456789ABCDEF";
 const char strEmptyStack[8] = "<Empty>";
@@ -30,10 +34,14 @@ CELL_T llimit[LOOP_MAX];
 CELL_T li[LOOP_MAX];    // Loop iterator storage
 
 // TODO: You must implement these functions in your platform specific main.c
-extern int available(void);
+extern int rxAvail(void);
 extern void txChar(char);
 extern BYTE rxChar(void);
 extern CELL_T getMillis(void);
+extern void setIOPinType(CELL_T pinNo, CELL_T pinType);
+extern CELL_T getIOPin(CELL_T pinNo);
+extern void setIOPin(CELL_T pinNo, CELL_T pinVal);
+extern CELL_T readAnalogPin(CELL_T pinNo);
 
 /**
   * @brief  Transmit a string of len characters via UART2.
@@ -156,6 +164,15 @@ void prompt()
 }
 
 /**
+  * @brief  Print out to stdout the Build/Version info for this build.
+  * @retval None
+  */
+void printMintVersion()
+{
+  printStr((char *)strBuildInfo, 21);
+}
+
+/**
   * @brief  Zeroes out the Data Stack completely.
   * @retval None
   */
@@ -167,7 +184,7 @@ void clearDStack()
 }
 
 /**
-  * @brief  Zeroes out the Data Stack completely.
+  * @brief  Zeroes out the input buffer completely.
   * @retval None
   */
 void clearInbuf()
@@ -253,7 +270,7 @@ BYTE editLine()
   inDef = 0;
   while(!entryEnded && !error)
   {
-    if(available() && (cc < INBUF_MAX-1))   // See if a char has been received into the RDR
+    if(rxAvail() && (cc < INBUF_MAX-1))   // See if a char has been received into the RDR
     {
       inchar = rxChar();                                  // Read the char
       if(inchar < 128)
@@ -283,7 +300,7 @@ BYTE editLine()
             printDStack();
             entryEnded = 1;
             break;
-          case KEY_LISTDEFS:
+          case KEY_LISTDEFS:        // Ctrl-L
             printUserDict();
             entryEnded = 1;
             break;
@@ -474,7 +491,7 @@ void interpret(char *pr)
         if(tos < 1) retval = ERR_UNDERFLOW;
         else
         {
-          iptr = (int*)dstack[tos];
+          iptr = (CELL_PTR)dstack[tos];
           *iptr = dstack[tos-1];
           retval = dropn(2);
         }
@@ -484,7 +501,7 @@ void interpret(char *pr)
         if(tos < 0) retval = ERR_UNDERFLOW;
         else
         {
-          iptr = (int*)dstack[tos];
+          iptr = (CELL_PTR)dstack[tos];
           dstack[tos] = *iptr;
           retval = ERR_NONE;
         }
@@ -753,7 +770,7 @@ void interpret(char *pr)
           retval = ERR_UNDERFLOW;
         break;
       case '?':
-        while(!available()) ;       // Make sure there is a char available
+        while(!rxAvail()) ;       // Make sure there is a char available
         retval = push(rxChar());    // Push it onto the stack
         pr++;
         break;
@@ -892,6 +909,14 @@ void interpret(char *pr)
               retval = push(0);
             pr++;
             break;
+          case '@':     // Byte Fetch from Memory location
+            pr++;
+            retval = ERR_NONE;
+            break;
+          case '!':     // Byte Store into Memory location
+            pr++;
+            retval = ERR_NONE;
+            break;
           case ',':     // Emit TOS as a character
             if(tos < 0) retval = ERR_UNDERFLOW;
             else
@@ -926,10 +951,52 @@ void interpret(char *pr)
             retval = ERR_NONE;
             pr++;
             break;
+          case '<':     // Read from I/O pin
+            if(tos<0) retval = ERR_UNDERFLOW;
+            else
+            {
+              retval = ERR_NONE;
+              dstack[tos] = getIOPin(dstack[tos]);
+            }
+            pr++;
+            break;
+          case '>':     // Write to I/O pin
+            if(tos<1) retval = ERR_UNDERFLOW;
+            else
+            {
+              setIOPin(dstack[tos], dstack[tos-1]);
+              retval = dropn(2);
+            }
+            pr++;
+            break;
+          case '%':     // analogRead
+            pr++;
+            if(tos < 0) retval = ERR_UNDERFLOW;
+            else
+            {
+              dstack[tos] = readAnalogPin(dstack[tos]);
+              retval = ERR_NONE;
+            }
+            break;
+          case 'v':     // Print MINT start banner and version number.
+            printMintVersion();
+            printEndLine();
+            retval = ERR_NONE;
+            pr++;
+            break;
           case 92:      // Comment to newline or end of string
             while(*pr && (*pr != KEY_ENTER)) pr++;
             if(*pr == KEY_ENTER) pr++;
             retval = ERR_NONE;
+            break;
+          case '|':         // Set pin mode ( pn m -- )
+            pr++;
+            if(tos < 1) retval = ERR_UNDERFLOW;
+            else
+            {
+              setIOPinType(dstack[tos-1], dstack[tos]);
+              retval = dropn(2);
+            }
             break;
           case '#':     // Extended-Hash \# operations
             pr++;
@@ -987,7 +1054,7 @@ void mintInit(void)
   execNum = 0;
   execLast = -1;
   for(ti=0; ti<26; ti++) execPtrs[ti] = 0;
-  printStr("MINT 1.1", 8);
+  printMintVersion();
 //  printStr("\n\rInt: ", 7);
 //  printDec(sizeof(CELL_T));
 //  printStr(" Ptr: ", 6);
