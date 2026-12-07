@@ -33,6 +33,7 @@ The files needed to build the project with SDCC on an STC 8051 or similar can be
 | getMillis() | getMillis() |
 | getPin() | getIOPin() |
 | setPin() | setIOPin() |
+| n/a | readAnalogPin() |
 
 In addition, the following new function has been defined to be implemented in the main.c:
 - setIOPinType() - this is essentially equivalent to Arduino's pinMode() function.
