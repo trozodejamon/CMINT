@@ -76,5 +76,4 @@ For the uninitiated, this means:
 5. STM32H743 result contributed by Ken Boak <https://github.com/monsonite>.
 
 ## Known Issues
-1. The printDec() routine actually only displays +/- values within the range of +/- 32,767 on 8-bit systems using a 16-bit int as its cell size and 
-+/- 2,147,483,647 on 32-bit systems. I.e., it can't display -32,768 or -2,147,483,648 on those respective systems.
+No known issues at this time.
