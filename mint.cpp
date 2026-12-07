@@ -2,14 +2,13 @@
  * MINT Main Source
  * Jason CJ Tay
  * TODO: [] arrays, early loop exit
- * int: 4 bytes, long: 4 bytes, char*: 4 bytes
- * 31 Mar 2024
+ * Created: 27 Jan 2023
  * A compact, printable-bytecode, stack-oriented scripting VM optimized for
  * embedding, transport, and remote execution in resource-constrained systems.
  ********************************************************************************/
 #include "mint.h"
 
-const char strBuildInfo[24] = "MINT 1.1 (2024/03/31)";
+const char strBuildInfo[24] = "MINT 1.2 (2026/12/07)";
 const char strPrompt[5] = "\r\n> ";
 const char strEndLine[3] = "\r\n";
 const char strTicksTaken[8] = "Ticks: ";
@@ -69,7 +68,8 @@ void printStr(char *str, int len)
   */
 void printDec(int val)
 {
-  int cc, _val, remain, isNeg, maxc;
+  int cc, remain, isNeg, maxc;
+  unsigned int _val;
 #ifdef __64bit__
   char buf[21] = " 0000000000000000000";
   cc = 19;  // point to the last usable element in the buffer
@@ -86,11 +86,10 @@ void printDec(int val)
   
   if(val != 0)
   {
-    _val = val;
+    isNeg = val < 0;
     
-    isNeg = _val < 0;
-    
-    if(isNeg) _val = -_val;
+    if(isNeg) _val = 0u - val;
+    else _val = val;
     while((cc > 0) && (_val > 0))
     {
       remain = _val % 10;
